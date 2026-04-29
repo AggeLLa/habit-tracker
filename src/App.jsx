@@ -1,97 +1,91 @@
-import { useState } from "react";
-import HabitForm from "./components/HabitForm";
-import HabitList from "./components/HabitList";
-import SearchBar from "./components/SearchBar";
+import { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import HomePage from "./pages/HomePage";
+import QuotesPage from "./pages/QuotesPage";
 import "./App.css";
 
 function App() {
-  const [habits, setHabits] = useState([
-    { id: 1, name: "Читать 20 минут", done: false },
-    { id: 2, name: "Пить воду 2л", done: false },
-  ]);
+  const [habits, setHabits] = useState(() => {
+    const saved = localStorage.getItem("habits");
+    return saved ? JSON.parse(saved) : [
+      { id: 1, name: "Читать 20 минут", done: false },
+      { id: 2, name: "Пить воду 2л", done: false },
+    ];
+  });
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [darkMode, setDarkMode] = useState(false);
+
+  // useEffect — сохраняем привычки в LocalStorage
+  useEffect(() => {
+    localStorage.setItem("habits", JSON.stringify(habits));
+  }, [habits]);
+
+  // useEffect — применяем тему
+  useEffect(() => {
+    document.body.className = darkMode ? "dark" : "";
+  }, [darkMode]);
 
   function addHabit(name) {
-    const newHabit = {
-      id: Date.now(),
-      name: name,
-      done: false,
-    };
+    const newHabit = { id: Date.now(), name, done: false };
     setHabits([...habits, newHabit]);
   }
 
   function toggleHabit(id) {
-    setHabits(
-      habits.map((habit) =>
-        habit.id === id ? { ...habit, done: !habit.done } : habit
-      )
-    );
+    setHabits(habits.map((h) =>
+      h.id === id ? { ...h, done: !h.done } : h
+    ));
   }
 
   function deleteHabit(id) {
-    setHabits(habits.filter((habit) => habit.id !== id));
+    setHabits(habits.filter((h) => h.id !== id));
   }
 
   function editHabit(id, newName) {
-    setHabits(
-      habits.map((habit) =>
-        habit.id === id ? { ...habit, name: newName } : habit
-      )
-    );
+    setHabits(habits.map((h) =>
+      h.id === id ? { ...h, name: newName } : h
+    ));
   }
 
-  const visibleHabits = habits
-    .filter((habit) => {
-      if (filter === "done") return habit.done;
-      if (filter === "notdone") return !habit.done;
-      return true;
-    })
-    .filter((habit) =>
-      habit.name.toLowerCase().includes(search.toLowerCase())
-    );
-
   return (
-    <div className="app">
-      <h1>🎯 Трекер привычек</h1>
+    <BrowserRouter>
+      <div className="app">
+        <div className="navbar">
+          <h1>🎯 Трекер привычек</h1>
+          <nav>
+            <Link to="/">Привычки</Link>
+            <Link to="/quotes">Цитаты</Link>
+          </nav>
+          <button
+            className="theme-btn"
+            onClick={() => setDarkMode(!darkMode)}
+          >
+            {darkMode ? "☀️ Светлая" : "🌙 Тёмная"}
+          </button>
+        </div>
 
-      <HabitForm onAdd={addHabit} />
-
-      <SearchBar search={search} onSearch={setSearch} />
-
-      <div className="filters">
-        <button
-          className={filter === "all" ? "active" : ""}
-          onClick={() => setFilter("all")}
-        >
-          Все ({habits.length})
-        </button>
-        <button
-          className={filter === "notdone" ? "active" : ""}
-          onClick={() => setFilter("notdone")}
-        >
-          Не выполнено
-        </button>
-        <button
-          className={filter === "done" ? "active" : ""}
-          onClick={() => setFilter("done")}
-        >
-          Выполнено
-        </button>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage
+                habits={habits}
+                onAdd={addHabit}
+                onToggle={toggleHabit}
+                onDelete={deleteHabit}
+                onEdit={editHabit}
+                search={search}
+                onSearch={setSearch}
+                filter={filter}
+                onFilter={setFilter}
+              />
+            }
+          />
+          <Route path="/quotes" element={<QuotesPage />} />
+        </Routes>
       </div>
-
-      <HabitList
-        habits={visibleHabits}
-        onToggle={toggleHabit}
-        onDelete={deleteHabit}
-        onEdit={editHabit}
-      />
-
-      {visibleHabits.length === 0 && (
-        <p className="empty">Привычек не найдено 🤷</p>
-      )}
-    </div>
+    </BrowserRouter>
   );
 }
 
